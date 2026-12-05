@@ -13,7 +13,7 @@ Redmine::Plugin.register :redmine_linkding do
   author 'Rick Barrette'
   description 'Bookmarks from a linkding server inside Redmine: lists in wiki pages, results in Redmine search, ' \
               'and a page to browse and add bookmarks'
-  version '2026.12.1'
+  version '2026.12.2'
   url 'https://github.com/rickbarrette/redmine_linkding'
   author_url 'https://barrettefabrication.com'
   requires_redmine version_or_higher: '6.0.0'
