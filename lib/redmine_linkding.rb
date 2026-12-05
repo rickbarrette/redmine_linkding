@@ -28,6 +28,7 @@ module RedmineLinkding
     Redmine::Search.singleton_class.prepend RedmineLinkding::SearchTypesPatch
     RedmineLinkding::Hooks
     RedmineLinkding::Macros
+    RedmineLinkding::DocsHookListener
   end
 
   def self.settings
