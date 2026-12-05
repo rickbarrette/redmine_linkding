@@ -1,58 +1,161 @@
-<% if @can_add %>
-  <div class="contextual">
-    <%= link_to sprite_icon('add', l(:label_linkding_add)), new_linkding_bookmark_path(tags: @picked.join(' ').presence), class: 'icon icon-add' %>
-  </div>
-<% end %>
+<%
+  can_edit = RedmineLinkding.allowed?(@user, :edit_linkding_bookmarks)
+  can_delete = RedmineLinkding.allowed?(@user, :delete_linkding_bookmarks)
+  can_add = RedmineLinkding.can_add?(@user)
+  bulk = (can_edit || can_delete) && @bookmarks.any?
+  return_to = request.original_url
+%>
+<div class="contextual">
+  <% if can_add %>
+    <%= link_to sprite_icon('add', l(:label_linkding_add)), new_linkding_bookmark_path(tags: @filter.tags.join(' ').presence), class: 'icon icon-add' %>
+  <% end %>
+  <% if bulk %>
+    <button type="button" class="linkding-bulk-toggle icon icon-checked" aria-pressed="false"><%= sprite_icon('checked', l(:label_linkding_bulk_edit)) %></button>
+  <% end %>
+</div>
 
 <h2><%= l(:label_linkding_bookmark_plural) %></h2>
 
-<%= form_tag(linkding_bookmarks_path, method: :get, id: 'linkding-search') do %>
-  <div class="box">
-    <%= label_tag 'linkding-q', l(:label_search), class: 'hidden-for-sighted' %>
-    <%= text_field_tag 'q', @query, id: 'linkding-q', size: 50, placeholder: l(:label_linkding_search_placeholder), autofocus: @query.blank? && @picked.empty? %>
-    <%= hidden_field_tag 'tags', @picked.join(' ') if @picked.any? %>
-    <%= submit_tag l(:label_search), name: nil %>
-    <% if @picked.any? || @query.present? %>
-      <%= link_to l(:button_clear), linkding_bookmarks_path, class: 'icon icon-reload' %>
+<div class="tabs linkding-views">
+  <ul>
+    <% RedmineLinkding::Filter::VIEWS.each do |view| %>
+      <li><%= link_to l(:"label_linkding_view_#{view}"), bookmarks_filter_path(view: view, bundle: nil), class: ('selected' if @filter.view == view) %></li>
     <% end %>
+  </ul>
+</div>
+
+<%= form_tag(linkding_bookmarks_path, method: :get, id: 'linkding-search', class: 'linkding-search') do %>
+  <%= hidden_field_tag 'view', @filter.view, id: nil unless @filter.view == 'active' %>
+  <%= hidden_field_tag 'tags', @filter.tags.join(' '), id: nil if @filter.tags.any? %>
+  <%= hidden_field_tag 'bundle', @filter.bundle, id: nil if @filter.bundle %>
+  <div class="linkding-search-row">
+    <span class="linkding-tag-input linkding-search-input">
+      <%= label_tag 'linkding-q', l(:label_search), class: 'hidden-for-sighted' %>
+      <%= search_field_tag 'q', @filter.query, id: 'linkding-q', placeholder: l(:label_linkding_search_placeholder), autocomplete: 'off',
+                           autofocus: @filter.query.blank? && @filter.tags.empty?,
+                           role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'linkding-q-suggestions',
+                           data: { tags: @tags.to_json, tag_prefix: '#', live_search: '1' } %>
+      <span id="linkding-q-suggestions" class="linkding-tag-suggestions" role="listbox" hidden></span>
+    </span>
+    <%= submit_tag l(:label_search), name: nil %>
+    <details class="linkding-options<%= ' changed' if @filter.options_changed? %>">
+      <summary><%= l(:label_options) %></summary>
+      <div class="linkding-options-menu">
+        <p>
+          <label for="linkding-sort"><%= l(:label_linkding_sort) %></label>
+          <%= select_tag 'sort', options_for_select(RedmineLinkding::Filter::SORTS.map { |s| [l(:"label_linkding_sort_#{s}"), s] }, @filter.sort), id: 'linkding-sort' %>
+        </p>
+        <fieldset>
+          <legend><%= l(:label_linkding_unread_filter) %></legend>
+          <% RedmineLinkding::Filter::STATES.each do |state| %>
+            <label><%= radio_button_tag 'unread', state, @filter.unread == state, id: "linkding-unread-#{state}" %> <%= l(:"label_linkding_state_#{state}") %></label>
+          <% end %>
+        </fieldset>
+        <% if @profile['enable_sharing'] %>
+          <fieldset>
+            <legend><%= l(:label_linkding_shared_filter) %></legend>
+            <% RedmineLinkding::Filter::STATES.each do |state| %>
+              <label><%= radio_button_tag 'shared', state, @filter.shared == state, id: "linkding-shared-#{state}" %> <%= l(:"label_linkding_state_#{state}") %></label>
+            <% end %>
+          </fieldset>
+        <% end %>
+        <p class="linkding-options-buttons">
+          <%= submit_tag l(:button_apply), name: nil %>
+          <%= link_to l(:button_reset), bookmarks_filter_path(sort: nil, unread: nil, shared: nil) %>
+        </p>
+      </div>
+    </details>
   </div>
 <% end %>
 
-<% if @error %>
-  <p class="linkding-error"><%= l(:label_linkding_unavailable, message: @error) %></p>
-<% else %>
-  <% if @picked.any? %>
-    <p class="linkding-filter">
-      <%= l(:label_linkding_tagged) %>
-      <%= render 'linkding_bookmarks/picked_tags' %>
-    </p>
-  <% end %>
-
-  <% if @bookmarks.any? %>
-    <ul class="linkding-bookmarks linkding-page">
-      <%= render partial: 'linkding_bookmarks/bookmark', collection: @bookmarks, locals: { show_tags: true, picked: @picked, query: @query } %>
-    </ul>
-    <span class="pagination"><%= pagination_links_full @pages, @count, per_page_links: false %></span>
+<div id="linkding-results">
+  <% if @error %>
+    <p class="linkding-error"><%= l(:label_linkding_unavailable, message: @error) %></p>
   <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+    <% bundle = @bundles.find { |b| b['id'].to_i == @filter.bundle } if @filter.bundle %>
+    <% if @filter.tags.any? || bundle %>
+      <p class="linkding-filter">
+        <% if bundle %>
+          <span class="linkding-picked linkding-picked-bundle"><%= bundle['name'] %><%= link_to '×', bookmarks_filter_path(bundle: nil), class: 'linkding-picked-remove', title: l(:button_clear), 'aria-label': l(:button_clear) %></span>
+        <% end %>
+        <% if @filter.tags.any? %>
+          <%= l(:label_linkding_tagged) %>
+          <%= render 'linkding_bookmarks/picked_tags' %>
+        <% end %>
+      </p>
+    <% end %>
+
+    <% if @bookmarks.any? %>
+      <%= form_tag(linkding_bookmarks_action_path, id: 'linkding-list-form', class: 'linkding-list-form') do %>
+        <%= hidden_field_tag 'back_url', return_to, id: nil %>
+        <% if bulk %>
+          <div class="linkding-bulk-bar" hidden>
+            <label class="linkding-bulk-all"><input type="checkbox" id="linkding-bulk-all"> <%= l(:label_linkding_select_all) %></label>
+            <select name="bulk_action" id="linkding-bulk-action" aria-label="<%= l(:label_linkding_bulk_action) %>">
+              <% if can_edit %>
+                <% (@filter.archived? ? %w[unarchive] : %w[archive]).each do |a| %><option value="<%= a %>"><%= l(:"label_linkding_bulk_#{a}") %></option><% end %>
+                <option value="add_tags"><%= l(:label_linkding_bulk_add_tags) %></option>
+                <option value="remove_tags"><%= l(:label_linkding_bulk_remove_tags) %></option>
+                <option value="mark_read"><%= l(:label_linkding_bulk_mark_read) %></option>
+                <option value="mark_unread"><%= l(:label_linkding_bulk_mark_unread) %></option>
+                <% if @profile['enable_sharing'] %>
+                  <option value="share"><%= l(:label_linkding_bulk_share) %></option>
+                  <option value="unshare"><%= l(:label_linkding_bulk_unshare) %></option>
+                <% end %>
+              <% end %>
+              <% if can_delete %><option value="remove" data-linkding-confirm="<%= l(:text_linkding_confirm_bulk_remove) %>"><%= l(:label_linkding_bulk_remove) %></option><% end %>
+            </select>
+            <span class="linkding-tag-input linkding-bulk-tags" hidden>
+              <input type="text" name="bulk_tags" id="linkding-bulk-tags" placeholder="<%= l(:label_linkding_tags) %>" autocomplete="off"
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="linkding-bulk-tag-suggestions" data-tags="<%= RedmineLinkding.tags.to_json rescue '[]' %>">
+              <span id="linkding-bulk-tag-suggestions" class="linkding-tag-suggestions" role="listbox" hidden></span>
+            </span>
+            <button type="submit" name="bulk_execute" value="1" id="linkding-bulk-execute" disabled><%= l(:label_linkding_bulk_execute) %></button>
+            <span class="linkding-bulk-count" data-template="<%= l(:label_linkding_selected_count, count: '__COUNT__') %>"></span>
+          </div>
+        <% end %>
+        <ul class="linkding-bookmarks linkding-page">
+          <%= render partial: 'linkding_bookmarks/bookmark', collection: @bookmarks,
+                     locals: { profile: @profile, filter: @filter, actions: true, can_edit: can_edit, can_delete: can_delete, bulk: bulk, return_to: return_to } %>
+        </ul>
+      <% end %>
+      <span class="pagination"><%= pagination_links_full @pages, @count, per_page_links: false %></span>
+    <% else %>
+      <p class="nodata"><%= l(:label_no_data) %></p>
+    <% end %>
   <% end %>
-<% end %>
+</div>
 
 <% content_for :sidebar do %>
-  <% if @picked.any? %>
-    <h3><%= l(:label_linkding_picked_tags) %></h3>
-    <p class="linkding-picked-sidebar"><%= render 'linkding_bookmarks/picked_tags' %></p>
-  <% end %>
-  <% if @tags.any? %>
+  <div id="linkding-sidebar">
+    <% if @bundles.any? %>
+      <h3><%= l(:label_linkding_bundles) %></h3>
+      <ul class="linkding-bundles">
+        <% @bundles.each do |b| %>
+          <li class="<%= 'selected' if b['id'].to_i == @filter.bundle %>"><%= link_to b['name'], bookmarks_filter_path(bundle: (b['id'].to_i == @filter.bundle ? nil : b['id'])) %></li>
+        <% end %>
+      </ul>
+    <% end %>
     <h3><%= l(:label_linkding_tags) %></h3>
-    <ul class="linkding-tag-list">
-      <% @tags.each do |tag| %>
-        <li><%= link_to "##{tag}", bookmarks_filter_path(@picked + [tag]), title: l(:label_linkding_add_tag_filter) %></li>
+    <div class="linkding-tag-cloud">
+      <% if @filter.tags.any? %>
+        <p class="selected-tags">
+          <% @filter.tags.each do |tag| %>
+            <%= link_to "-#{tag}", bookmarks_filter_path(@filter.tags.reject { |t| t.casecmp?(tag) }), title: l(:label_linkding_remove_tag_filter, tag: tag) %>
+          <% end %>
+        </p>
       <% end %>
-    </ul>
-  <% elsif @picked.any? && !@error %>
-    <p class="linkding-no-more-tags"><%= l(:label_linkding_no_more_tags) %></p>
-  <% end %>
+      <% if @tags.any? %>
+        <% @tags.group_by { |tag| tag[0].to_s.downcase }.each do |_letter, group| %>
+          <p class="group">
+            <% group.each_with_index do |tag, i| %><%= link_to bookmarks_filter_path(@filter.tags + [tag]), title: l(:label_linkding_add_tag_filter) do %><% if i.zero? %><span class="highlight-char"><%= tag[0] %></span><%= tag[1..] %><% else %><%= tag %><% end %><% end %> <% end %>
+          </p>
+        <% end %>
+      <% elsif !@error %>
+        <p class="linkding-no-more-tags"><%= l(@filter.tags.any? ? :label_linkding_no_more_tags : :label_no_data) %></p>
+      <% end %>
+    </div>
+  </div>
 <% end %>
 
 <% html_title l(:label_linkding_bookmark_plural) %>

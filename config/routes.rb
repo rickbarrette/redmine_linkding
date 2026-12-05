@@ -13,4 +13,11 @@ RedmineApp::Application.routes.draw do
   post 'bookmarks', to: 'linkding_bookmarks#create'
   get 'bookmarks/new', to: 'linkding_bookmarks#new', as: :new_linkding_bookmark
   get 'bookmarks/check', to: 'linkding_bookmarks#check', as: :check_linkding_bookmarks
+  # A bookmark's buttons (archive, remove, mark as read...) and bulk edit
+  post 'bookmarks/action', to: 'linkding_bookmarks#act', as: :linkding_bookmarks_action
+  get 'bookmarks/:id', to: 'linkding_bookmarks#show', as: :linkding_bookmark, constraints: { id: /\d+/ }
+  patch 'bookmarks/:id', to: 'linkding_bookmarks#update', constraints: { id: /\d+/ }
+  get 'bookmarks/:id/edit', to: 'linkding_bookmarks#edit', as: :edit_linkding_bookmark, constraints: { id: /\d+/ }
+  get 'bookmarks/:id/assets/:asset_id', to: 'linkding_bookmarks#asset', as: :linkding_bookmark_asset,
+                                        constraints: { id: /\d+/, asset_id: /\d+/ }
 end

@@ -23,6 +23,9 @@ class LinkdingBookmark
   def id = attributes['id'].to_i
   def url = attributes['url'].to_s
   def notes = attributes['notes'].to_s
+  def unread? = attributes['unread'] == true
+  def shared? = attributes['shared'] == true
+  def archived? = attributes['is_archived'] == true
   def tag_names = Array(attributes['tag_names'])
 
   def title
@@ -39,21 +42,17 @@ class LinkdingBookmark
     ''
   end
 
-  def added_at
-    Time.zone.parse(attributes['date_added'].to_s) if attributes['date_added'].present?
-  rescue ArgumentError
-    nil
-  end
+  def added_at = time('date_added')
+  def modified_at = time('date_modified')
 
   # Only http(s) links are made clickable, so a bookmark can't run javascript: in Redmine
   def safe_url
     url if url.match?(%r{\Ahttps?://}i)
   end
 
-  def favicon_url
-    icon = attributes['favicon_url'].to_s
-    icon if icon.match?(%r{\Ahttps?://}i)
-  end
+  def favicon_url = web_url(attributes['favicon_url'])
+  def preview_image_url = web_url(attributes['preview_image_url'])
+  def web_archive_url = web_url(attributes['web_archive_snapshot_url'])
 
   # What Redmine's search results page shows
   def event_type = 'link'
@@ -67,6 +66,20 @@ class LinkdingBookmark
   end
 
   def to_param = id.to_s
+
+  private
+
+  def time(key)
+    Time.zone.parse(attributes[key].to_s) if attributes[key].present?
+  rescue ArgumentError
+    nil
+  end
+
+  def web_url(value)
+    value.to_s if value.to_s.match?(%r{\Ahttps?://}i)
+  end
+
+  public
 
   class << self
     # Redmine search: [[rank, id], ...] with the date added as the rank, as Redmine's own types use their dates.
@@ -118,7 +131,7 @@ class LinkdingBookmark
     end
 
     def remember_key(id)
-      ['redmine_linkding', 'bookmark', RedmineLinkding.url, id.to_i]
+      ['redmine_linkding', 'bookmark', RedmineLinkding.generation, RedmineLinkding.url, id.to_i]
     end
   end
 end

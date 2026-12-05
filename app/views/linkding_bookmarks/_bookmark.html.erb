@@ -1,22 +1,99 @@
-<li class="linkding-bookmark">
-  <% if bookmark.safe_url %>
-    <%= link_to bookmark.safe_url, class: 'linkding-title', target: '_blank', rel: 'noopener noreferrer' do %>
-      <% if bookmark.favicon_url %><img class="linkding-favicon" src="<%= bookmark.favicon_url %>" alt="" loading="lazy" width="16" height="16"><% end %>
-      <span><%= bookmark.title %></span>
-    <% end %>
-  <% else %>
-    <span class="linkding-title"><%= bookmark.title %></span>
-  <% end %>
-  <span class="linkding-domain"><%= bookmark.domain %></span>
-  <% if bookmark.description.present? %>
-    <div class="linkding-description"><%= bookmark.description.truncate(300) %></div>
-  <% end %>
-  <% if show_tags && bookmark.tag_names.any? %>
-    <div class="linkding-tags">
-      <% bookmark.tag_names.each do |tag| %>
-        <% picked = local_assigns[:picked] || [] %>
-        <%= link_to "##{tag}", linkding_bookmarks_path(q: local_assigns[:query].presence, tags: (picked + [tag]).uniq(&:downcase).join(' ')), class: 'linkding-tag' %>
+<%
+  # A bookmark as linkding lists it: title, "#tags | description", notes, and a line of actions.
+  # Locals: profile (linkding's display choices), filter (tag links add to it), actions (the action line, on the
+  # Bookmarks page), can_edit, can_delete, bulk (a tick box for bulk edit).
+  profile = local_assigns[:profile] || RedmineLinkding::PROFILE_DEFAULTS
+  filter = local_assigns[:filter]
+  actions = local_assigns.fetch(:actions, false)
+  target = profile['bookmark_link_target'] == '_self' ? nil : '_blank'
+  show_notes = bookmark.notes.present?
+  date = bookmark.added_at
+  date_text = case profile['bookmark_date_display']
+              when 'hidden' then nil
+              when 'absolute' then date && format_date(date)
+              else date && l(:label_linkding_ago, time: time_ago_in_words(date))
+              end
+  archive_link = bookmark.web_archive_url if profile['web_archive_integration'] == 'enabled'
+  tag_path = lambda do |tag|
+    picked = filter ? filter.tags : []
+    params = (filter || RedmineLinkding::Filter.new).to_params(tags: (picked + [tag]).uniq(&:downcase))
+    linkding_bookmarks_path(params)
+  end
+%>
+<li class="linkding-bookmark<%= ' unread' if bookmark.unread? %><%= ' shared' if bookmark.shared? %><%= ' show-notes' if show_notes && profile['permanent_notes'] %>" data-bookmark-id="<%= bookmark.id %>">
+  <div class="content">
+    <div class="title">
+      <% if local_assigns[:bulk] %>
+        <label class="linkding-bulk-check"><input type="checkbox" name="bookmark_ids[]" value="<%= bookmark.id %>" aria-label="<%= bookmark.title %>"></label>
+      <% end %>
+      <% if bookmark.favicon_url %><img class="favicon" src="<%= bookmark.favicon_url %>" alt="" loading="lazy" width="16" height="16"><% end %>
+      <% if bookmark.safe_url %>
+        <%= link_to bookmark.safe_url, target: target, rel: 'noopener noreferrer', title: bookmark.title do %><span><%= bookmark.title %></span><% end %>
+      <% else %>
+        <span><%= bookmark.title %></span>
       <% end %>
     </div>
+    <% if profile['display_url'] && bookmark.safe_url %>
+      <div class="url-path"><%= link_to bookmark.safe_url, bookmark.safe_url, target: target, rel: 'noopener noreferrer', class: 'url-display' %></div>
+    <% end %>
+    <% if bookmark.tag_names.any? || bookmark.description.present? %>
+      <div class="description">
+        <% if local_assigns.fetch(:show_tags, true) && bookmark.tag_names.any? %><span class="tags"><% bookmark.tag_names.each do |tag| %><%= link_to tag, tag_path.call(tag) %><% end %></span><% end %>
+        <% if local_assigns.fetch(:show_tags, true) && bookmark.tag_names.any? && bookmark.description.present? %><span class="separator">|</span><% end %>
+        <% if bookmark.description.present? %><span><%= bookmark.description %></span><% end %>
+      </div>
+    <% end %>
+    <% if show_notes %>
+      <div class="notes"><div class="wiki"><%= RedmineLinkding.notes_html(bookmark.notes) %></div></div>
+    <% end %>
+    <% if actions %>
+      <div class="actions">
+        <% if date_text %>
+          <% if archive_link %>
+            <%= link_to date_text, archive_link, target: target, rel: 'noopener noreferrer', title: l(:label_linkding_web_archive) %>
+          <% else %>
+            <span title="<%= format_time(date) %>"><%= date_text %></span>
+          <% end %>
+          <span class="separator">|</span>
+        <% end %>
+        <%= link_to l(:label_linkding_view), linkding_bookmark_path(bookmark, back_url: local_assigns[:return_to]) %>
+        <% if local_assigns[:can_edit] %>
+          <%= link_to l(:button_edit), edit_linkding_bookmark_path(bookmark, back_url: local_assigns[:return_to]) %>
+          <% if bookmark.archived? %>
+            <button type="submit" name="unarchive" value="<%= bookmark.id %>" class="linkding-link-button"><%= l(:label_linkding_unarchive) %></button>
+          <% else %>
+            <button type="submit" name="archive" value="<%= bookmark.id %>" class="linkding-link-button"><%= l(:label_linkding_archive) %></button>
+          <% end %>
+        <% end %>
+        <% if local_assigns[:can_delete] %>
+          <button type="submit" name="remove" value="<%= bookmark.id %>" class="linkding-link-button" data-linkding-confirm="<%= l(:text_linkding_confirm_remove) %>"><%= l(:label_linkding_remove) %></button>
+        <% end %>
+        <% if bookmark.unread? || (bookmark.shared? && profile['enable_sharing']) || show_notes %>
+          <span class="extra-actions">
+            <span class="separator">|</span>
+            <% if bookmark.unread? %>
+              <% if local_assigns[:can_edit] %>
+                <button type="submit" name="mark_read" value="<%= bookmark.id %>" class="linkding-link-button" data-linkding-confirm="<%= l(:text_linkding_confirm_mark_read) %>"><%= l(:label_linkding_unread) %></button>
+              <% else %>
+                <span><%= l(:label_linkding_unread) %></span>
+              <% end %>
+            <% end %>
+            <% if bookmark.shared? && profile['enable_sharing'] %>
+              <% if local_assigns[:can_edit] %>
+                <button type="submit" name="unshare" value="<%= bookmark.id %>" class="linkding-link-button" data-linkding-confirm="<%= l(:text_linkding_confirm_unshare) %>"><%= l(:label_linkding_shared) %></button>
+              <% else %>
+                <span><%= l(:label_linkding_shared) %></span>
+              <% end %>
+            <% end %>
+            <% if show_notes %>
+              <button type="button" class="linkding-link-button linkding-toggle-notes" aria-expanded="<%= profile['permanent_notes'] ? 'true' : 'false' %>"><%= l(:label_linkding_notes) %></button>
+            <% end %>
+          </span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <% if bookmark.preview_image_url %>
+    <img class="preview-image" src="<%= bookmark.preview_image_url %>" alt="" loading="lazy">
   <% end %>
 </li>

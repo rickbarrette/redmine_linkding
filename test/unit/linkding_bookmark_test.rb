@@ -73,7 +73,7 @@ class LinkdingBookmarkTest < ActiveSupport::TestCase
 
   test 'results load from what search remembered, else from linkding' do
     Rails.cache.stubs(:read).returns(nil)
-    Rails.cache.stubs(:read).with(['redmine_linkding', 'bookmark', 'https://links.example.test', 1])
+    Rails.cache.stubs(:read).with(['redmine_linkding', 'bookmark', RedmineLinkding.generation, 'https://links.example.test', 1])
          .returns(bookmark_json(1, 'Remembered'))
     RedmineLinkding::Client.any_instance.expects(:bookmark).with(2).returns(bookmark_json(2, 'Fetched'))
     RedmineLinkding::Client.any_instance.expects(:bookmark).with(3).raises(RedmineLinkding::Client::Error, 'gone')

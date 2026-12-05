@@ -104,9 +104,12 @@ module RedmineLinkding
     Rails.cache.write('redmine_linkding/generation', generation + 1)
   end
 
-  # Bookmarks matching a linkding search ("#tag words"), newest first: [bookmarks, total count]
-  def self.search(query, limit:, offset: 0)
-    data = cached('bookmarks', query.to_s, limit, offset) { client.bookmarks(q: query, limit: limit, offset: offset) }
+  # Bookmarks matching a linkding search ("#tag words"), newest first: [bookmarks, total count]. Options are the
+  # client's: archived: true, sort:, unread:, shared:, bundle:.
+  def self.search(query, limit:, offset: 0, **options)
+    data = cached('bookmarks', query.to_s, limit, offset, options.sort.to_h) do
+      client.bookmarks(q: query, limit: limit, offset: offset, **options)
+    end
     bookmarks = Array(data['results']).map { |attrs| LinkdingBookmark.new(attrs) }
     [bookmarks, data['count'].to_i]
   end
@@ -115,13 +118,13 @@ module RedmineLinkding
   ALL_MATCHING_CAP = 1000
 
   # Every bookmark matching the search, up to ALL_MATCHING_CAP: [bookmarks, total count]
-  def self.search_all(query)
-    data = cached('all', query.to_s) do
-      first = client.bookmarks(q: query, limit: Client::MAX_LIMIT, offset: 0)
+  def self.search_all(query, **options)
+    data = cached('all', query.to_s, options.sort.to_h) do
+      first = client.bookmarks(q: query, limit: Client::MAX_LIMIT, offset: 0, **options)
       results = Array(first['results'])
       total = first['count'].to_i
       while results.size < [total, ALL_MATCHING_CAP].min
-        page = Array(client.bookmarks(q: query, limit: Client::MAX_LIMIT, offset: results.size)['results'])
+        page = Array(client.bookmarks(q: query, limit: Client::MAX_LIMIT, offset: results.size, **options)['results'])
         break if page.empty?
 
         results.concat(page)
@@ -131,8 +134,37 @@ module RedmineLinkding
     [data['results'].map { |attrs| LinkdingBookmark.new(attrs) }, data['count']]
   end
 
+  def self.bookmark(id)
+    LinkdingBookmark.new(cached('bookmark', id.to_i) { client.bookmark(id) })
+  end
+
   def self.tags
     cached('tags') { client.tags }.map { |tag| tag['name'] }.compact.sort_by(&:downcase)
+  end
+
+  # linkding's bundles (saved searches): [{"id" => 1, "name" => "Paint"}, ...] in linkding's order
+  def self.bundles
+    cached('bundles') { client.bundles }.sort_by { |bundle| bundle['order'].to_i }
+  end
+
+  PROFILE_DEFAULTS = { 'bookmark_date_display' => 'relative', 'bookmark_link_target' => '_blank',
+                       'web_archive_integration' => 'disabled', 'enable_sharing' => false,
+                       'enable_favicons' => false, 'display_url' => false, 'permanent_notes' => false }.freeze
+
+  # How the token's linkding user shows bookmarks (date style, link target, favicons, URLs, sharing, notes), so the
+  # Bookmarks page looks as linkding does for them. linkding's defaults if it can't be read.
+  def self.profile
+    PROFILE_DEFAULTS.merge(cached('profile') { client.profile })
+  rescue Client::Error
+    PROFILE_DEFAULTS
+  end
+
+  # Bookmark notes are Markdown in linkding. Redmine's CommonMark formatter shows them (it sanitizes the HTML).
+  # Without it, Redmine's null formatter shows them as escaped text.
+  def self.notes_html(text)
+    return ''.html_safe if text.blank?
+
+    Redmine::WikiFormatting.formatter_for('common_mark').new(text.to_s).to_html.html_safe
   end
 
   # The tags on these bookmarks, leaving out the ones already picked

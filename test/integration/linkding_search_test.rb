@@ -36,15 +36,18 @@ class LinkdingSearchTest < Redmine::IntegrationTest
     assert_select '#search-types input[name=linkding_bookmarks]', 0
   end
 
-  test 'the application menu links the Bookmarks page' do
+  test 'the top menu links the Bookmarks page, on project pages too' do
     log_user('dlopper', 'foo')
     get '/projects'
-    assert_select '#main-menu a.linkding-bookmarks', text: 'Bookmarks'
+    assert_select '#top-menu a.linkding-bookmarks', text: 'Bookmarks'
+    assert_select '#main-menu a.linkding-bookmarks', 0
+    get '/projects/ecookbook'
+    assert_select '#top-menu a.linkding-bookmarks', text: 'Bookmarks'
   end
 
   test 'no Bookmarks menu item without the permission' do
     log_user('rhill', 'foo')
     get '/projects'
-    assert_select '#main-menu a.linkding-bookmarks', 0
+    assert_select '#top-menu a.linkding-bookmarks', 0
   end
 end

@@ -15,19 +15,28 @@ module RedmineLinkding
   # The parts of linkding's REST API the plugin uses (https://linkding.link/api/)
   class Client
     class Error < StandardError; end
+    class NotFound < Error; end
 
     # linkding answers at most this many bookmarks per request
     MAX_LIMIT = 100
     TIMEOUT = 5
+    # Downloads (page snapshots) can take longer
+    DOWNLOAD_TIMEOUT = 30
 
     def initialize(url:, token:)
       @url = url.to_s.chomp('/')
       @token = token.to_s
     end
 
+    # Filters linkding's bookmark lists take besides the search: sort order, unread and shared (yes/no), and bundle id
+    FILTERS = %i[sort unread shared bundle].freeze
+
     # {"count" => 12, "results" => [bookmark, ...]}. The query uses linkding's search: words, and #tags.
-    def bookmarks(q: nil, limit: MAX_LIMIT, offset: 0)
-      get('/api/bookmarks/', { q: q.presence, limit: limit.to_i.clamp(1, MAX_LIMIT), offset: offset.to_i }.compact)
+    # archived: true lists the archived bookmarks instead.
+    def bookmarks(q: nil, limit: MAX_LIMIT, offset: 0, archived: false, **filters)
+      params = { q: q.presence, limit: limit.to_i.clamp(1, MAX_LIMIT), offset: offset.to_i }
+      params.merge!(filters.slice(*FILTERS).compact_blank)
+      get(archived ? '/api/bookmarks/archived/' : '/api/bookmarks/', params.compact)
     end
 
     def bookmark(id)
@@ -44,8 +53,48 @@ module RedmineLinkding
       request(Net::HTTP::Post, '/api/bookmarks/', body: attributes)
     end
 
+    # Changes only the attributes given
+    def update(id, attributes)
+      request(Net::HTTP::Patch, "/api/bookmarks/#{Integer(id)}/", body: attributes)
+    end
+
+    def archive(id)
+      request(Net::HTTP::Post, "/api/bookmarks/#{Integer(id)}/archive/")
+    end
+
+    def unarchive(id)
+      request(Net::HTTP::Post, "/api/bookmarks/#{Integer(id)}/unarchive/")
+    end
+
+    def delete(id)
+      request(Net::HTTP::Delete, "/api/bookmarks/#{Integer(id)}/")
+    end
+
     def tags
       Array(get('/api/tags/', limit: 1000)['results'])
+    end
+
+    # Saved searches, in linkding's order
+    def bundles
+      Array(get('/api/bundles/', limit: 1000)['results'])
+    end
+
+    # The token's user's display choices: date style, link target, favicons, sharing, notes...
+    def profile
+      get('/api/user/profile/')
+    end
+
+    # Files linkding keeps for a bookmark: page snapshots and uploads
+    def assets(id)
+      Array(get("/api/bookmarks/#{Integer(id)}/assets/")['results'])
+    end
+
+    # [body, content type, file name]
+    def download_asset(id, asset_id)
+      response = request(Net::HTTP::Get, "/api/bookmarks/#{Integer(id)}/assets/#{Integer(asset_id)}/download/",
+                         raw: true)
+      name = response['Content-Disposition'].to_s[/filename="?([^";]+)"?/, 1]
+      [response.body.to_s, response['Content-Type'].presence || 'application/octet-stream', name.presence || 'download']
     end
 
     private
@@ -54,7 +103,7 @@ module RedmineLinkding
       request(Net::HTTP::Get, path, params: params)
     end
 
-    def request(klass, path, params: {}, body: nil)
+    def request(klass, path, params: {}, body: nil, raw: false)
       raise Error, I18n.t(:error_linkding_not_configured) if @url.blank? || @token.blank?
 
       uri = URI.parse("#{@url}#{path}")
@@ -69,10 +118,11 @@ module RedmineLinkding
         req.body = body.to_json
       end
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
-                                                     open_timeout: TIMEOUT, read_timeout: TIMEOUT) do |http|
+                                                     open_timeout: TIMEOUT,
+                                                     read_timeout: raw ? DOWNLOAD_TIMEOUT : TIMEOUT) do |http|
         http.request(req)
       end
-      parse(response)
+      raw ? check_raw(response) : parse(response)
     rescue Error
       raise
     rescue StandardError => e
@@ -80,10 +130,19 @@ module RedmineLinkding
       raise Error, I18n.t(:error_linkding_unreachable)
     end
 
+    def check_raw(response)
+      return response if response.code.to_i.between?(200, 299)
+
+      parse(response)
+      raise Error, I18n.t(:error_linkding_unreachable)
+    end
+
     def parse(response)
       case response.code.to_i
       when 200..299
         response.body.present? ? JSON.parse(response.body) : {}
+      when 404
+        raise NotFound, I18n.t(:error_linkding_not_found)
       when 401, 403
         raise Error, I18n.t(:error_linkding_unauthorized)
       when 400

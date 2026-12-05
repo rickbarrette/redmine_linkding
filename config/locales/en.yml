@@ -1,6 +1,8 @@
 en:
   permission_view_linkding_bookmarks: View bookmarks
   permission_add_linkding_bookmarks: Add bookmarks
+  permission_edit_linkding_bookmarks: Edit bookmarks
+  permission_delete_linkding_bookmarks: Delete bookmarks
   label_linkding_bookmark_plural: Bookmarks
   label_linkding_add: Add bookmark
   label_linkding_tags: Tags
@@ -13,6 +15,55 @@ en:
   label_linkding_search_placeholder: "Words, or #tags"
   label_linkding_unavailable: "Bookmarks aren't available right now: %{message}"
   label_linkding_connection: Connection
+  label_linkding_edit: Edit bookmark
+  label_linkding_view: View
+  label_linkding_archive: Archive
+  label_linkding_unarchive: Unarchive
+  label_linkding_remove: Remove
+  label_linkding_unread: Unread
+  label_linkding_shared: Shared
+  label_linkding_archived: Archived
+  label_linkding_notes: Notes
+  label_linkding_ago: "%{time} ago"
+  label_linkding_web_archive: Snapshot on the Internet Archive
+  label_linkding_view_active: Active
+  label_linkding_view_archived: Archived
+  label_linkding_view_unread: Unread
+  label_linkding_view_untagged: Untagged
+  label_linkding_sort: Sort by
+  label_linkding_sort_added_desc: Added ↓ (newest first)
+  label_linkding_sort_added_asc: Added ↑ (oldest first)
+  label_linkding_sort_modified_desc: Changed ↓ (latest first)
+  label_linkding_sort_modified_asc: Changed ↑ (earliest first)
+  label_linkding_sort_title_asc: Title A–Z
+  label_linkding_sort_title_desc: Title Z–A
+  label_linkding_unread_filter: Unread
+  label_linkding_shared_filter: Shared
+  label_linkding_state_off: All
+  label_linkding_state_yes: "Yes"
+  label_linkding_state_no: "No"
+  label_linkding_bundles: Bundles
+  label_linkding_bulk_edit: Bulk edit
+  label_linkding_select_all: All on this page
+  label_linkding_bulk_action: Action
+  label_linkding_bulk_execute: Apply
+  label_linkding_selected_count: "%{count} selected"
+  label_linkding_bulk_archive: Archive
+  label_linkding_bulk_unarchive: Unarchive
+  label_linkding_bulk_remove: Remove
+  label_linkding_bulk_add_tags: Add tags
+  label_linkding_bulk_remove_tags: Remove tags
+  label_linkding_bulk_mark_read: Mark as read
+  label_linkding_bulk_mark_unread: Mark as unread
+  label_linkding_bulk_share: Share
+  label_linkding_bulk_unshare: Unshare
+  label_linkding_mark_unread: Mark as unread
+  label_linkding_share: Share
+  label_linkding_files: Snapshots and files
+  label_linkding_no_files: No snapshots or files
+  label_linkding_snapshot: Snapshot
+  label_linkding_added_on: "Added %{time}"
+  label_linkding_modified_on: "changed %{time}"
   setting_linkding_url: linkding address
   setting_linkding_token: API token
   setting_linkding_cache_minutes: Keep lists for (minutes)
@@ -28,7 +79,42 @@ en:
   text_linkding_added_by: "Added in Redmine by %{name}"
   text_linkding_already_saved_as: "This address is already a bookmark:"
   text_linkding_checking: Checking…
+  text_linkding_notes_info: Markdown, shown under the bookmark when Notes is clicked
+  text_linkding_unread_info: For pages to read later
+  text_linkding_share_info: Shown to other linkding users
+  text_linkding_confirm_remove: Remove this bookmark?
+  text_linkding_confirm_bulk_remove: Remove the selected bookmarks?
+  text_linkding_confirm_mark_read: Mark as read?
+  text_linkding_confirm_unshare: Unshare?
   notice_linkding_bookmark_added: "Bookmark added: %{title}"
+  notice_linkding_bookmark_saved: "Bookmark saved: %{title}"
+  notice_linkding_archive:
+    one: Bookmark archived
+    other: "%{count} bookmarks archived"
+  notice_linkding_unarchive:
+    one: Bookmark unarchived
+    other: "%{count} bookmarks unarchived"
+  notice_linkding_remove:
+    one: Bookmark removed
+    other: "%{count} bookmarks removed"
+  notice_linkding_mark_read:
+    one: Marked as read
+    other: "%{count} bookmarks marked as read"
+  notice_linkding_mark_unread:
+    one: Marked as unread
+    other: "%{count} bookmarks marked as unread"
+  notice_linkding_share:
+    one: Bookmark shared
+    other: "%{count} bookmarks shared"
+  notice_linkding_unshare:
+    one: Bookmark unshared
+    other: "%{count} bookmarks unshared"
+  notice_linkding_add_tags:
+    one: Tags added to 1 bookmark
+    other: "Tags added to %{count} bookmarks"
+  notice_linkding_remove_tags:
+    one: Tags removed from 1 bookmark
+    other: "Tags removed from %{count} bookmarks"
   error_linkding_not_configured: "linkding isn't set up yet (Administration › Plugins › Redmine Linkding plugin › Configure)"
   error_linkding_bad_url: "The linkding address in the plugin settings isn't a web address"
   error_linkding_unreachable: "linkding didn't answer"
@@ -36,3 +122,6 @@ en:
   error_linkding_rejected: "linkding didn't accept it (%{details})"
   error_linkding_url_invalid: "Enter a web address starting with http:// or https://"
   error_linkding_already_saved: This address is already a bookmark
+  error_linkding_not_found: "linkding doesn't have that bookmark (it may have been removed)"
+  error_linkding_bulk_tags_missing: Enter the tags to add or remove
+  error_linkding_some_failed: "Done for %{done} of %{count} bookmarks; linkding refused the rest"

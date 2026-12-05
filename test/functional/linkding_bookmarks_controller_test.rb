@@ -17,6 +17,8 @@ class LinkdingBookmarksControllerTest < Redmine::ControllerTest
   setup do
     setup_linkding
     RedmineLinkding::Client.any_instance.stubs(:tags).returns([])
+    RedmineLinkding::Client.any_instance.stubs(:profile).returns({})
+    RedmineLinkding::Client.any_instance.stubs(:bundles).returns([])
   end
   teardown { teardown_linkding }
 
@@ -29,8 +31,8 @@ class LinkdingBookmarksControllerTest < Redmine::ControllerTest
     get :index
     assert_response :success
     assert_select 'li.linkding-bookmark a[href="https://example.com/1"]', text: 'Paint supplier'
-    assert_select 'ul.linkding-tag-list a', 2
-    assert_select 'ul.linkding-tag-list a[href=?]', '/bookmarks?tags=Brakes', text: '#Brakes'
+    assert_select '.linkding-tag-cloud p.group a', 2
+    assert_select '.linkding-tag-cloud a[href=?]', '/bookmarks?tags=Brakes', text: 'Brakes'
     assert_select 'a', text: 'Add bookmark', count: 0
   end
 
@@ -43,23 +45,24 @@ class LinkdingBookmarksControllerTest < Redmine::ControllerTest
     get :index, params: { q: 'urethane', tags: 'paint suppliers' }
     assert_response :success
     assert_select 'li.linkding-bookmark', 2
-    assert_select 'ul.linkding-tag-list a', 2
-    assert_select 'ul.linkding-tag-list a[href=?]', '/bookmarks?q=urethane&tags=paint+suppliers+clear', text: '#clear'
-    assert_select 'ul.linkding-tag-list a', text: '#primer'
+    assert_select '.linkding-tag-cloud p.group a', 2
+    assert_select '.linkding-tag-cloud a[href=?]', '/bookmarks?q=urethane&tags=paint+suppliers+clear', text: 'clear'
+    assert_select '.linkding-tag-cloud a', text: 'primer'
+    assert_select '.linkding-tag-cloud .selected-tags a', text: '-paint'
     # Picked tags, each with an x that removes only it
     assert_select 'p.linkding-filter span.linkding-picked', 2
     assert_select 'p.linkding-filter a.linkding-picked-remove[href=?]', '/bookmarks?q=urethane&tags=suppliers'
     assert_select 'p.linkding-filter a.linkding-picked-remove[href=?]', '/bookmarks?q=urethane&tags=paint'
     assert_select 'input[name=tags][value=?]', 'paint suppliers'
     # A tag on a bookmark adds it to the picked ones
-    assert_select 'li.linkding-bookmark a.linkding-tag[href=?]', '/bookmarks?q=urethane&tags=paint+suppliers+primer'
+    assert_select 'li.linkding-bookmark .tags a[href=?]', '/bookmarks?q=urethane&tags=paint+suppliers+primer'
   end
 
   test 'says when the matching bookmarks have no other tags' do
     @request.session[:user_id] = 3
     client.stubs(:bookmarks).returns(page_json(bookmark_json(1, 'A', tags: ['paint'])))
     get :index, params: { tag: 'paint' }
-    assert_select 'ul.linkding-tag-list', 0
+    assert_select '.linkding-tag-cloud p.group', 0
     assert_select 'p.linkding-no-more-tags'
   end
 
@@ -71,7 +74,7 @@ class LinkdingBookmarksControllerTest < Redmine::ControllerTest
           .returns(page_json(*(101..120).map { |i| bookmark_json(i, "B#{i}", tags: ['b']) }, count: 120))
     get :index, params: { q: 'paint', page: 3 }
     assert_response :success
-    assert_select 'ul.linkding-tag-list a', 2
+    assert_select '.linkding-tag-cloud p.group a', 2
     assert_select 'li.linkding-bookmark', 20
     assert_select 'li.linkding-bookmark a', text: 'B101'
   end
@@ -144,7 +147,8 @@ class LinkdingBookmarksControllerTest < Redmine::ControllerTest
     client.expects(:check).with('https://example.com/new').returns('bookmark' => nil, 'metadata' => {})
     client.expects(:create).with do |attrs|
       attrs[:url] == 'https://example.com/new' && attrs[:tag_names] == %w[suppliers paint] &&
-        attrs[:title] == '' && attrs[:notes] == 'Added in Redmine by John Smith' && attrs[:shared] == false
+        attrs[:title] == '' && attrs[:notes] == 'Added in Redmine by John Smith' && !attrs.key?(:shared) &&
+        attrs[:unread] == false
     end.returns(bookmark_json(9, 'New page'))
     post :create, params: { bookmark: { url: ' https://example.com/new ', title: '', tags: 'suppliers, #paint' },
                             back_url: '/projects/ecookbook/wiki' }

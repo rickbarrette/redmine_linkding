@@ -1,0 +1,95 @@
+<%
+  b = @linkding_bookmark
+  user = User.current
+  can_edit = RedmineLinkding.allowed?(user, :edit_linkding_bookmarks)
+  can_delete = RedmineLinkding.allowed?(user, :delete_linkding_bookmarks)
+  target = @profile['bookmark_link_target'] == '_self' ? nil : '_blank'
+  back = validate_back_url(params[:back_url].to_s) || linkding_bookmarks_path
+%>
+<div class="contextual">
+  <% if can_edit %>
+    <%= link_to sprite_icon('edit', l(:button_edit)), edit_linkding_bookmark_path(b, back_url: request.original_url), class: 'icon icon-edit' %>
+  <% end %>
+</div>
+
+<h2><%= link_to l(:label_linkding_bookmark_plural), linkding_bookmarks_path %> &#187; <%= b.title %></h2>
+
+<div class="linkding-details">
+  <p class="linkding-details-url">
+    <% if b.favicon_url %><img class="favicon" src="<%= b.favicon_url %>" alt="" width="16" height="16"><% end %>
+    <% if b.safe_url %><%= link_to b.url, b.safe_url, target: target, rel: 'noopener noreferrer' %><% else %><%= b.url %><% end %>
+  </p>
+  <% if b.preview_image_url %>
+    <img class="linkding-details-preview" src="<%= b.preview_image_url %>" alt="">
+  <% end %>
+
+  <div class="linkding-details-status">
+    <% if b.archived? %><span class="badge"><%= l(:label_linkding_archived) %></span><% end %>
+    <% if b.unread? %><span class="badge"><%= l(:label_linkding_unread) %></span><% end %>
+    <% if b.shared? && @profile['enable_sharing'] %><span class="badge"><%= l(:label_linkding_shared) %></span><% end %>
+  </div>
+
+  <% if b.tag_names.any? %>
+    <h3><%= l(:label_linkding_tags) %></h3>
+    <p class="tags"><% b.tag_names.each do |tag| %><%= link_to "##{tag}", linkding_bookmarks_path(tags: tag) %> <% end %></p>
+  <% end %>
+
+  <% if b.description.present? %>
+    <h3><%= l(:field_description) %></h3>
+    <p><%= b.description %></p>
+  <% end %>
+
+  <% if b.notes.present? %>
+    <h3><%= l(:label_linkding_notes) %></h3>
+    <div class="wiki linkding-details-notes"><%= RedmineLinkding.notes_html(b.notes) %></div>
+  <% end %>
+
+  <h3><%= l(:label_linkding_files) %></h3>
+  <% if b.web_archive_url || @assets.any? %>
+    <ul class="linkding-assets">
+      <% if b.web_archive_url %>
+        <li><%= link_to l(:label_linkding_web_archive), b.web_archive_url, target: '_blank', rel: 'noopener noreferrer', class: 'icon icon-link' %></li>
+      <% end %>
+      <% @assets.each do |asset| %>
+        <li>
+          <% if asset['status'] == 'complete' %>
+            <%= link_to sprite_icon('download', asset['display_name'].presence || l(:label_linkding_snapshot)), linkding_bookmark_asset_path(b, asset['id']), class: 'icon icon-download' %>
+          <% else %>
+            <span class="icon"><%= asset['display_name'] %> (<%= asset['status'] %>)</span>
+          <% end %>
+          <span class="linkding-asset-meta"><%= number_to_human_size(asset['file_size']) if asset['file_size'] %><% if asset['date_created'].present? %> · <%= format_time(Time.zone.parse(asset['date_created'])) rescue nil %><% end %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="nodata"><%= l(:label_linkding_no_files) %></p>
+  <% end %>
+
+  <p class="linkding-details-dates">
+    <%= l(:label_linkding_added_on, time: format_time(b.added_at)) if b.added_at %>
+    <% if b.modified_at && b.added_at && (b.modified_at - b.added_at).abs > 60 %> · <%= l(:label_linkding_modified_on, time: format_time(b.modified_at)) %><% end %>
+  </p>
+
+  <% if can_edit || can_delete %>
+    <%# The page to go back to is in each button's address: Remove goes back to the list, not to this page %>
+    <%= form_tag(linkding_bookmarks_action_path(back_url: request.original_url), class: 'linkding-details-actions') do %>
+      <% if can_edit %>
+        <% if b.archived? %>
+          <button type="submit" name="unarchive" value="<%= b.id %>"><%= l(:label_linkding_unarchive) %></button>
+        <% else %>
+          <button type="submit" name="archive" value="<%= b.id %>"><%= l(:label_linkding_archive) %></button>
+        <% end %>
+        <% if b.unread? %>
+          <button type="submit" name="mark_read" value="<%= b.id %>"><%= l(:label_linkding_bulk_mark_read) %></button>
+        <% else %>
+          <button type="submit" name="mark_unread" value="<%= b.id %>"><%= l(:label_linkding_bulk_mark_unread) %></button>
+        <% end %>
+      <% end %>
+      <% if can_delete %>
+        <button type="submit" name="remove" value="<%= b.id %>" formaction="<%= linkding_bookmarks_action_path(back_url: back) %>" data-linkding-confirm="<%= l(:text_linkding_confirm_remove) %>" class="linkding-danger"><%= l(:label_linkding_remove) %></button>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>
+
+<% html_title b.title %>

@@ -22,13 +22,18 @@ Redmine::Plugin.register :redmine_linkding do
 
   # Global permissions, given through roles. Everyone sees the same bookmarks: Redmine reads them with one linkding
   # API token, so staff don't need linkding accounts.
-  permission :view_linkding_bookmarks, { linkding_bookmarks: [:index] }, global: true, require: :loggedin
+  permission :view_linkding_bookmarks, { linkding_bookmarks: [:index, :show, :asset] }, global: true,
+                                                                                            require: :loggedin
   permission :add_linkding_bookmarks, { linkding_bookmarks: [:new, :create, :check] }, global: true,
                                                                                          require: :loggedin
+  # Edit, archive and unarchive, mark as read, share and unshare, and the same for several at once
+  permission :edit_linkding_bookmarks, { linkding_bookmarks: [:edit, :update, :check, :act] }, global: true,
+                                                                                                 require: :loggedin
+  permission :delete_linkding_bookmarks, { linkding_bookmarks: [:act] }, global: true, require: :loggedin
 
-  # The menu under the header on pages outside a project (with Projects, Activity, Issues), not the top menu
-  menu :application_menu, :linkding_bookmarks, { controller: 'linkding_bookmarks', action: 'index' },
-       caption: :label_linkding_bookmark_plural, after: :activity,
+  # The top menu, on every page, for people who can view bookmarks
+  menu :top_menu, :linkding_bookmarks, { controller: 'linkding_bookmarks', action: 'index' },
+       caption: :label_linkding_bookmark_plural, after: :projects,
        if: proc { RedmineLinkding.can_view?(User.current) && RedmineLinkding.configured? }
 end
 

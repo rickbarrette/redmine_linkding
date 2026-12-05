@@ -1,8 +1,8 @@
-<% @picked.each do |tag| %>
+<% @filter.tags.each do |tag| %>
   <span class="linkding-picked">
-    #<%= tag %><%= link_to '×', bookmarks_filter_path(@picked.reject { |t| t.casecmp?(tag) }), class: 'linkding-picked-remove', title: l(:label_linkding_remove_tag_filter, tag: tag), 'aria-label': l(:label_linkding_remove_tag_filter, tag: tag) %>
+    #<%= tag %><%= link_to '×', bookmarks_filter_path(@filter.tags.reject { |t| t.casecmp?(tag) }), class: 'linkding-picked-remove', title: l(:label_linkding_remove_tag_filter, tag: tag), 'aria-label': l(:label_linkding_remove_tag_filter, tag: tag) %>
   </span>
 <% end %>
-<% if @picked.size > 1 %>
+<% if @filter.tags.size > 1 %>
   <%= link_to l(:button_clear), bookmarks_filter_path([]), class: 'linkding-picked-clear' %>
 <% end %>

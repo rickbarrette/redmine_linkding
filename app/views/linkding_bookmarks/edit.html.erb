@@ -1,0 +1,5 @@
+<h2><%= link_to l(:label_linkding_bookmark_plural), linkding_bookmarks_path %> &#187; <%= l(:label_linkding_edit) %></h2>
+
+<%= render 'linkding_bookmarks/form', form_url: linkding_bookmark_path(@linkding_bookmark), form_method: :patch, bookmark_id: @linkding_bookmark.id %>
+
+<% html_title l(:label_linkding_edit) %>

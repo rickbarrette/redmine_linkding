@@ -53,6 +53,39 @@ class LinkdingClientTest < ActiveSupport::TestCase
     assert_raises_message(RedmineLinkding::Client::Error, "didn't answer") { client.tags }
   end
 
+  test 'archived lists, filters, edits and the rest go to the right places' do
+    http = mock
+    Net::HTTP.stubs(:start).yields(http).returns(response(200, '{}'))
+    seen = []
+    http.stubs(:request).with { |req| seen << "#{req.method} #{req.path} #{req.body}".strip }.returns(response(200, '{"results":[]}'))
+    c = client
+    c.bookmarks(q: 'x', limit: 10, archived: true, sort: 'title_asc', unread: 'yes', shared: nil, bundle: 2)
+    c.update(5, unread: false)
+    c.archive(5)
+    c.unarchive(5)
+    c.delete(5)
+    c.bundles
+    c.profile
+    c.assets(5)
+    assert_equal ['GET /api/bookmarks/archived/?q=x&limit=10&offset=0&sort=title_asc&unread=yes&bundle=2',
+                  'PATCH /api/bookmarks/5/ {"unread":false}', 'POST /api/bookmarks/5/archive/',
+                  'POST /api/bookmarks/5/unarchive/', 'DELETE /api/bookmarks/5/', 'GET /api/bundles/?limit=1000',
+                  'GET /api/user/profile/', 'GET /api/bookmarks/5/assets/'], seen
+  end
+
+  test 'downloads a file with its name' do
+    res = response(200, 'zipped')
+    res['Content-Type'] = 'application/gzip'
+    res['Content-Disposition'] = 'attachment; filename="page.html.gz"'
+    Net::HTTP.stubs(:start).returns(res)
+    assert_equal ['zipped', 'application/gzip', 'page.html.gz'], client.download_asset(5, 3)
+  end
+
+  test 'a bookmark linkding no longer has' do
+    Net::HTTP.stubs(:start).returns(response(404, '{"detail":"Not found."}'))
+    assert_raises(RedmineLinkding::Client::NotFound) { client.bookmark(9) }
+  end
+
   test 'needs an address and a token' do
     error = assert_raises(RedmineLinkding::Client::Error) { RedmineLinkding::Client.new(url: '', token: 'x').tags }
     assert_match "isn't set up", error.message

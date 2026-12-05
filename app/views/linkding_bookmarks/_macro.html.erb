@@ -1,7 +1,7 @@
 <div class="linkding-list">
   <% if bookmarks.any? %>
     <ul class="linkding-bookmarks">
-      <%= render partial: 'linkding_bookmarks/bookmark', collection: bookmarks, locals: { show_tags: show_tags } %>
+      <%= render partial: 'linkding_bookmarks/bookmark', collection: bookmarks, locals: { show_tags: show_tags, profile: RedmineLinkding.profile } %>
     </ul>
   <% else %>
     <p class="nodata"><%= l(:label_no_data) %></p>

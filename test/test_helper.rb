@@ -11,19 +11,21 @@
 # Load the Redmine helper
 require File.expand_path('../../../test/test_helper', __dir__)
 
-# jsmith (Manager in the fixtures) can view and add bookmarks, dlopper (Developer) can only view them, rhill has no
-# role. linkding itself is never called: tests stub RedmineLinkding::Client.
+ALL_LINKDING_PERMISSIONS = %i[view_linkding_bookmarks add_linkding_bookmarks edit_linkding_bookmarks
+                              delete_linkding_bookmarks].freeze
+
+# jsmith (Manager in the fixtures) can do everything with bookmarks, dlopper (Developer) can only view them, rhill
+# has no role. linkding itself is never called: tests stub RedmineLinkding::Client.
 module LinkdingTestHelper
   def setup_linkding
     @previous_settings = Setting.plugin_redmine_linkding
     Setting.plugin_redmine_linkding = { 'url' => 'https://links.example.test', 'token' => 'test-token',
                                         'cache_minutes' => '0', 'macro_limit' => '50' }
-    Role.find(1).add_permission!(:view_linkding_bookmarks, :add_linkding_bookmarks)
+    Role.find(1).add_permission!(*ALL_LINKDING_PERMISSIONS)
     Role.find(2).add_permission!(:view_linkding_bookmarks)
-    Role.find(2).remove_permission!(:add_linkding_bookmarks)
+    (ALL_LINKDING_PERMISSIONS - [:view_linkding_bookmarks]).each { |permission| Role.find(2).remove_permission!(permission) }
     [Role.non_member, Role.anonymous].each do |role|
-      role.remove_permission!(:view_linkding_bookmarks)
-      role.remove_permission!(:add_linkding_bookmarks)
+      ALL_LINKDING_PERMISSIONS.each { |permission| role.remove_permission!(permission) }
     end
     User.current = nil
   end

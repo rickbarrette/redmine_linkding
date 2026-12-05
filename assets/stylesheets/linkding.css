@@ -1,38 +1,128 @@
-/* Bookmark lists: wiki {{linkding}} lists and the Bookmarks page */
-ul.linkding-bookmarks { list-style: none; margin: 0.5em 0; padding: 0; }
-ul.linkding-bookmarks li.linkding-bookmark { padding: 6px 0; border-bottom: 1px solid #eee; }
-ul.linkding-bookmarks li.linkding-bookmark:last-child { border-bottom: 0; }
-.linkding-title { font-weight: bold; display: inline-flex; align-items: center; gap: 6px; }
-.linkding-favicon { width: 16px; height: 16px; flex: none; }
-.linkding-domain { color: #888; font-size: 0.9em; margin-left: 6px; }
-.linkding-description { color: #555; margin-top: 2px; }
-.linkding-tags { margin-top: 3px; }
-a.linkding-tag { font-size: 0.85em; margin-right: 6px; color: #628db6; }
+/* Bookmarks, laid out as linkding lists them (title, "#tags | description", a small line of actions), in
+   Redmine's colours. Every colour is an --ld-* variable: a dark theme (e.g. redmine_dark_mode) sets them. */
+:root {
+  --ld-secondary: #888;      /* dates, actions, hints */
+  --ld-tag: #5a86b5;         /* tags */
+  --ld-border: #e4e4e4;
+  --ld-chip: #e3edf7;        /* picked tags and bundle */
+  --ld-chip-text: #2a5885;
+  --ld-menu-bg: #fff;        /* Options menu, tag suggestions */
+  --ld-hover: #e3edf7;
+  --ld-notes-bg: #f6f7f9;    /* notes, bulk edit bar */
+  --ld-warn-bg: #fff9e1;     /* "already a bookmark", linkding unavailable */
+  --ld-warn-border: #e4bc5c;
+  --ld-warn-text: #6e5300;
+  --ld-danger: #c00;         /* Remove */
+}
+
+/* The list */
+ul.linkding-bookmarks { list-style: none; margin: 0.6em 0 0; padding: 0; line-height: 1.45; }
+ul.linkding-bookmarks > li.linkding-bookmark { position: relative; display: flex; gap: 10px; margin: 0 0 12px; }
+li.linkding-bookmark .content { flex: 1 1 0; min-width: 0; }
+li.linkding-bookmark .title { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+li.linkding-bookmark .title .favicon { width: 16px; height: 16px; flex: none; }
+li.linkding-bookmark .title a { font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+li.linkding-bookmark.unread .title a { font-style: italic; }
+li.linkding-bookmark .url-path { font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+li.linkding-bookmark .url-path a { color: var(--ld-secondary); }
+li.linkding-bookmark .description { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+li.linkding-bookmark .description .separator { margin: 0 4px; color: var(--ld-secondary); }
+li.linkding-bookmark .tags a { color: var(--ld-tag); }
+li.linkding-bookmark .tags a::before { content: "#"; }
+li.linkding-bookmark .tags a:not(:last-child) { margin-right: 5px; }
+li.linkding-bookmark .notes { display: none; margin: 4px 0; padding: 6px 10px; background: var(--ld-notes-bg); border-radius: 4px; max-height: 300px; overflow: auto; }
+li.linkding-bookmark.show-notes .notes { display: block; }
+li.linkding-bookmark .notes .wiki p:first-child { margin-top: 0; }
+li.linkding-bookmark .notes .wiki p:last-child { margin-bottom: 0; }
+li.linkding-bookmark .actions, li.linkding-bookmark .extra-actions { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+li.linkding-bookmark .actions { font-size: 0.85em; color: var(--ld-secondary); }
+li.linkding-bookmark .actions a, .linkding-link-button { color: var(--ld-secondary); }
+li.linkding-bookmark .actions a:hover, .linkding-link-button:hover { color: inherit; text-decoration: underline; }
+.linkding-link-button { background: none; border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; height: auto; box-shadow: none; }
+li.linkding-bookmark .preview-image { flex: none; width: 100px; height: 60px; margin-top: 2px; border-radius: 4px; border: 1px solid var(--ld-border); object-fit: cover; }
+@media (max-width: 600px) {
+  li.linkding-bookmark .extra-actions { width: 100%; }
+  li.linkding-bookmark .extra-actions > .separator { display: none; }
+  li.linkding-bookmark .preview-image { display: none; }
+}
+
+/* Wiki lists: no action line, a little more room */
+.linkding-list ul.linkding-bookmarks > li.linkding-bookmark { margin-bottom: 10px; }
+.linkding-list li.linkding-bookmark .description { white-space: normal; }
 .linkding-footer { margin: 4px 0 0; display: flex; gap: 16px; align-items: center; }
 .linkding-footer:empty { display: none; }
-.linkding-error, .linkding-existing { padding: 6px 10px; border: 1px solid #e4bc5c; background: #fff9e1; color: #6e5300; border-radius: 3px; }
-.linkding-error-text { color: #c00; }
-.linkding-filter { margin: 0.5em 0; font-weight: bold; }
-span.linkding-picked { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 4px 0; padding: 2px 4px 2px 8px; border-radius: 12px; background: #e3edf7; color: #2a5885; font-weight: normal; white-space: nowrap; }
+
+/* Bookmarks page: views, search, options */
+.linkding-views { margin-bottom: 0.6em; }
+.linkding-search-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 0.4em; }
+.linkding-search-input { flex: 0 1 420px; }
+.linkding-search-input input[type=search] { width: 100%; box-sizing: border-box; }
+details.linkding-options { position: relative; }
+details.linkding-options > summary { cursor: pointer; list-style: none; padding: 3px 8px; border: 1px solid var(--ld-border); border-radius: 3px; user-select: none; }
+details.linkding-options > summary::-webkit-details-marker { display: none; }
+details.linkding-options > summary::after { content: " ▾"; color: var(--ld-secondary); }
+details.linkding-options.changed > summary { font-weight: bold; }
+details.linkding-options.changed > summary::before { content: "● "; color: var(--ld-tag); }
+.linkding-options-menu { position: absolute; z-index: 60; top: calc(100% + 4px); left: 0; min-width: 260px; padding: 10px 12px; background: var(--ld-menu-bg); border: 1px solid var(--ld-border); border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.linkding-options-menu p { margin: 0 0 8px; }
+.linkding-options-menu label[for=linkding-sort] { display: block; font-weight: bold; margin-bottom: 2px; }
+.linkding-options-menu fieldset { border: 0; padding: 0; margin: 0 0 8px; }
+.linkding-options-menu legend { font-weight: bold; padding: 0; margin-bottom: 2px; }
+.linkding-options-menu fieldset label { margin-right: 10px; white-space: nowrap; }
+.linkding-options-buttons { display: flex; justify-content: space-between; align-items: center; }
+
+/* Picked tags and bundle */
+.linkding-filter { margin: 0.4em 0; font-weight: bold; }
+span.linkding-picked { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 4px 0; padding: 2px 4px 2px 8px; border-radius: 12px; background: var(--ld-chip); color: var(--ld-chip-text); font-weight: normal; white-space: nowrap; }
+span.linkding-picked-bundle { font-weight: bold; }
 a.linkding-picked-remove { text-decoration: none; font-size: 1.15em; line-height: 1; padding: 0 4px; border-radius: 50%; color: inherit; }
-a.linkding-picked-remove:hover { background: rgba(0,0,0,0.1); text-decoration: none; }
+a.linkding-picked-remove:hover { background: color-mix(in srgb, currentColor 18%, transparent); text-decoration: none; }
 a.linkding-picked-clear { font-weight: normal; font-size: 0.9em; margin-left: 4px; }
-.linkding-no-more-tags { color: #888; font-size: 0.9em; }
-html.dark span.linkding-picked, body.dark span.linkding-picked { background: rgba(98,141,182,0.25); color: inherit; }
-ul.linkding-tag-list { list-style: none; padding: 0; margin: 0; columns: 2; }
-ul.linkding-tag-list li { padding: 1px 0; break-inside: avoid; }
-.linkding-check { margin-left: 8px; font-size: 0.9em; color: #888; }
-.linkding-check.exists { color: #6e5300; font-weight: bold; }
-ul.linkding-page li.linkding-bookmark { padding: 8px 0; }
-html.dark .linkding-description, body.dark .linkding-description { color: inherit; opacity: 0.8; }
-html.dark ul.linkding-bookmarks li.linkding-bookmark, body.dark ul.linkding-bookmarks li.linkding-bookmark { border-color: rgba(255,255,255,0.12); }
-/* Add bookmark: tag suggestions under the tags field */
+
+/* Sidebar: bundles and the tag cloud, grouped by first letter as in linkding */
+ul.linkding-bundles { list-style: none; padding: 0; margin: 0 0 1em; }
+ul.linkding-bundles li { padding: 2px 0; }
+ul.linkding-bundles li.selected a { font-weight: bold; }
+.linkding-tag-cloud p { margin: 0 0 6px; line-height: 1.6; }
+.linkding-tag-cloud a { color: var(--ld-tag); margin-right: 6px; word-break: break-word; }
+.linkding-tag-cloud .selected-tags a { font-weight: bold; }
+.linkding-tag-cloud .highlight-char { font-weight: bold; }
+.linkding-no-more-tags { color: var(--ld-secondary); font-size: 0.9em; }
+
+/* Bulk edit */
+.linkding-bulk-toggle { background: none; border: 0; cursor: pointer; padding: 0; font: inherit; color: inherit; }
+.linkding-bulk-toggle[aria-pressed=true] { font-weight: bold; }
+.linkding-bulk-check { display: none; flex: none; }
+.linkding-list-form.bulk-mode .linkding-bulk-check { display: inline-flex; }
+.linkding-bulk-bar { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 10px; margin: 0.4em 0; background: var(--ld-notes-bg); border: 1px solid var(--ld-border); border-radius: 4px; }
+.linkding-bulk-bar:not([hidden]) { display: flex; }
+.linkding-bulk-count { color: var(--ld-secondary); font-size: 0.9em; }
+
+/* Details page */
+.linkding-details { max-width: 900px; }
+.linkding-details-url { display: flex; align-items: center; gap: 6px; word-break: break-all; }
+.linkding-details-preview { max-width: 320px; max-height: 200px; border-radius: 4px; border: 1px solid var(--ld-border); }
+.linkding-details-status .badge { margin-right: 4px; }
+.linkding-details .tags a { color: var(--ld-tag); margin-right: 6px; }
+ul.linkding-assets { list-style: none; padding: 0; }
+ul.linkding-assets li { padding: 3px 0; }
+.linkding-asset-meta { color: var(--ld-secondary); font-size: 0.9em; margin-left: 6px; }
+.linkding-details-dates { color: var(--ld-secondary); font-size: 0.9em; margin-top: 1.5em; }
+.linkding-details-actions { display: flex; gap: 8px; margin-top: 1em; }
+button.linkding-danger { color: var(--ld-danger); }
+
+/* Messages */
+.linkding-error, .linkding-existing { padding: 6px 10px; border: 1px solid var(--ld-warn-border); background: var(--ld-warn-bg); color: var(--ld-warn-text); border-radius: 3px; }
+.linkding-error-text { color: var(--ld-danger); }
+.linkding-check { margin-left: 8px; font-size: 0.9em; color: var(--ld-secondary); }
+.linkding-check.exists { color: var(--ld-warn-text); font-weight: bold; }
+
+/* Tag suggestions under a tags field (and the search box, for #tags) */
 .tabular p.linkding-tags-row { overflow: visible; display: flow-root; }
 .linkding-tag-input { position: relative; display: inline-block; max-width: 100%; }
 span.linkding-tag-suggestions:not([hidden]) { display: block; }
-span.linkding-tag-suggestions { position: absolute; left: 0; top: 100%; z-index: 50; min-width: 200px; max-height: 240px; overflow-y: auto; margin: 2px 0 0; padding: 4px 0; background: #fff; text-align: left; font-weight: normal; border: 1px solid #ccc; border-radius: 3px; box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
+span.linkding-tag-suggestions { position: absolute; left: 0; top: 100%; z-index: 50; min-width: 200px; max-height: 240px; overflow-y: auto; margin: 2px 0 0; padding: 4px 0; background: var(--ld-menu-bg); text-align: left; font-weight: normal; border: 1px solid var(--ld-border); border-radius: 3px; box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
 span.linkding-tag-suggestions > span { display: block; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
-span.linkding-tag-suggestions > span.active, span.linkding-tag-suggestions > span:hover { background: #e3edf7; }
+span.linkding-tag-suggestions > span.active, span.linkding-tag-suggestions > span:hover { background: var(--ld-hover); }
 span.linkding-tag-suggestions b { font-weight: bold; }
-html.dark span.linkding-tag-suggestions, body.dark span.linkding-tag-suggestions { background: #2b2b2b; border-color: #555; }
-html.dark span.linkding-tag-suggestions > span.active, body.dark span.linkding-tag-suggestions > span.active, html.dark span.linkding-tag-suggestions > span:hover, body.dark span.linkding-tag-suggestions > span:hover { background: rgba(98,141,182,0.3); }
+.linkding-bulk-bar[hidden], .linkding-tag-input[hidden] { display: none !important; }
