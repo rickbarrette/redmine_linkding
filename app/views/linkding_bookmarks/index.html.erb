@@ -1,0 +1,58 @@
+<% if @can_add %>
+  <div class="contextual">
+    <%= link_to sprite_icon('add', l(:label_linkding_add)), new_linkding_bookmark_path(tags: @picked.join(' ').presence), class: 'icon icon-add' %>
+  </div>
+<% end %>
+
+<h2><%= l(:label_linkding_bookmark_plural) %></h2>
+
+<%= form_tag(linkding_bookmarks_path, method: :get, id: 'linkding-search') do %>
+  <div class="box">
+    <%= label_tag 'linkding-q', l(:label_search), class: 'hidden-for-sighted' %>
+    <%= text_field_tag 'q', @query, id: 'linkding-q', size: 50, placeholder: l(:label_linkding_search_placeholder), autofocus: @query.blank? && @picked.empty? %>
+    <%= hidden_field_tag 'tags', @picked.join(' ') if @picked.any? %>
+    <%= submit_tag l(:label_search), name: nil %>
+    <% if @picked.any? || @query.present? %>
+      <%= link_to l(:button_clear), linkding_bookmarks_path, class: 'icon icon-reload' %>
+    <% end %>
+  </div>
+<% end %>
+
+<% if @error %>
+  <p class="linkding-error"><%= l(:label_linkding_unavailable, message: @error) %></p>
+<% else %>
+  <% if @picked.any? %>
+    <p class="linkding-filter">
+      <%= l(:label_linkding_tagged) %>
+      <%= render 'linkding_bookmarks/picked_tags' %>
+    </p>
+  <% end %>
+
+  <% if @bookmarks.any? %>
+    <ul class="linkding-bookmarks linkding-page">
+      <%= render partial: 'linkding_bookmarks/bookmark', collection: @bookmarks, locals: { show_tags: true, picked: @picked, query: @query } %>
+    </ul>
+    <span class="pagination"><%= pagination_links_full @pages, @count, per_page_links: false %></span>
+  <% else %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% end %>
+<% end %>
+
+<% content_for :sidebar do %>
+  <% if @picked.any? %>
+    <h3><%= l(:label_linkding_picked_tags) %></h3>
+    <p class="linkding-picked-sidebar"><%= render 'linkding_bookmarks/picked_tags' %></p>
+  <% end %>
+  <% if @tags.any? %>
+    <h3><%= l(:label_linkding_tags) %></h3>
+    <ul class="linkding-tag-list">
+      <% @tags.each do |tag| %>
+        <li><%= link_to "##{tag}", bookmarks_filter_path(@picked + [tag]), title: l(:label_linkding_add_tag_filter) %></li>
+      <% end %>
+    </ul>
+  <% elsif @picked.any? && !@error %>
+    <p class="linkding-no-more-tags"><%= l(:label_linkding_no_more_tags) %></p>
+  <% end %>
+<% end %>
+
+<% html_title l(:label_linkding_bookmark_plural) %>

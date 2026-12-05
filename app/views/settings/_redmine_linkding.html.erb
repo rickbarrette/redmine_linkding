@@ -1,0 +1,39 @@
+<p>
+  <label for="settings_url"><%= l(:setting_linkding_url) %></label>
+  <% if RedmineLinkding.url_from_env? %>
+    <code><%= RedmineLinkding.url %></code> <em class="info"><%= l(:text_linkding_from_env, name: 'LINKDING_URL') %></em>
+  <% else %>
+    <%= url_field_tag 'settings[url]', @settings['url'], id: 'settings_url', size: 50, placeholder: 'https://links.example.com' %>
+    <em class="info"><%= l(:text_linkding_url) %></em>
+  <% end %>
+</p>
+<p>
+  <label for="settings_token"><%= l(:setting_linkding_token) %></label>
+  <% if RedmineLinkding.token_from_env? %>
+    <em class="info"><%= l(:text_linkding_from_env, name: 'LINKDING_API_TOKEN') %></em>
+  <% else %>
+    <%= password_field_tag 'settings[token]', @settings['token'], id: 'settings_token', size: 50, autocomplete: 'off' %>
+    <em class="info"><%= l(:text_linkding_token) %></em>
+  <% end %>
+</p>
+<p>
+  <label for="settings_cache_minutes"><%= l(:setting_linkding_cache_minutes) %></label>
+  <%= number_field_tag 'settings[cache_minutes]', @settings['cache_minutes'], min: 0, max: 1440, id: 'settings_cache_minutes' %>
+  <em class="info"><%= l(:text_linkding_cache_minutes) %></em>
+</p>
+<p>
+  <label for="settings_macro_limit"><%= l(:setting_linkding_macro_limit) %></label>
+  <%= number_field_tag 'settings[macro_limit]', @settings['macro_limit'], min: 1, max: RedmineLinkding::Client::MAX_LIMIT, id: 'settings_macro_limit' %>
+  <em class="info"><%= l(:text_linkding_macro_limit) %></em>
+</p>
+<% if RedmineLinkding.configured? %>
+  <p>
+    <label><%= l(:label_linkding_connection) %></label>
+    <% begin %>
+      <% count = RedmineLinkding.client.bookmarks(limit: 1)['count'].to_i %>
+      <span class="icon icon-ok"><%= l(:text_linkding_connected, count: count) %></span>
+    <% rescue RedmineLinkding::Client::Error => e %>
+      <span class="icon icon-error linkding-error-text"><%= e.message %></span>
+    <% end %>
+  </p>
+<% end %>

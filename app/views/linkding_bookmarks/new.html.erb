@@ -1,0 +1,46 @@
+<h2><%= link_to l(:label_linkding_bookmark_plural), linkding_bookmarks_path %> &#187; <%= l(:label_linkding_add) %></h2>
+
+<% if @existing %>
+  <p class="linkding-existing">
+    <%= l(:text_linkding_already_saved_as) %>
+    <% if @existing.safe_url %>
+      <%= link_to @existing.title, @existing.safe_url, target: '_blank', rel: 'noopener noreferrer' %>
+    <% else %>
+      <%= @existing.title %>
+    <% end %>
+  </p>
+<% end %>
+
+<%= form_tag(linkding_bookmarks_path, id: 'linkding-new', data: { check_url: check_linkding_bookmarks_path, exists_text: l(:text_linkding_already_saved_as) }) do %>
+  <%= back_url_hidden_field_tag %>
+  <div class="box tabular">
+    <p>
+      <%= label_tag 'bookmark_url', l(:field_url), class: 'required' %>
+      <%= url_field_tag 'bookmark[url]', @bookmark['url'], id: 'bookmark_url', required: true, size: 80, placeholder: 'https://', autofocus: @bookmark['url'].blank? %>
+      <span id="linkding-check" class="linkding-check" data-checking="<%= l(:text_linkding_checking) %>" hidden></span>
+    </p>
+    <p>
+      <%= label_tag 'bookmark_title', l(:field_title) %>
+      <%= text_field_tag 'bookmark[title]', @bookmark['title'], id: 'bookmark_title', size: 80, maxlength: 512 %>
+      <em class="info"><%= l(:text_linkding_blank_from_page) %></em>
+    </p>
+    <p>
+      <%= label_tag 'bookmark_description', l(:field_description) %>
+      <%= text_area_tag 'bookmark[description]', @bookmark['description'], id: 'bookmark_description', rows: 3, cols: 80 %>
+    </p>
+    <p class="linkding-tags-row">
+      <%= label_tag 'bookmark_tags', l(:label_linkding_tags) %>
+      <span class="linkding-tag-input">
+        <%= text_field_tag 'bookmark[tags]', @bookmark['tags'], id: 'bookmark_tags', size: 80, autocomplete: 'off',
+                           role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'linkding-tag-suggestions',
+                           data: { tags: @tag_suggestions.to_json } %>
+        <span id="linkding-tag-suggestions" class="linkding-tag-suggestions" role="listbox" hidden></span>
+      </span>
+      <em class="info"><%= l(:text_linkding_tags_info) %></em>
+    </p>
+  </div>
+  <%= submit_tag l(:button_save) %>
+  <%= link_to l(:button_cancel), validate_back_url(back_url.to_s) || linkding_bookmarks_path %>
+<% end %>
+
+<% html_title l(:label_linkding_add) %>

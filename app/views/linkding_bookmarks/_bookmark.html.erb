@@ -1,0 +1,22 @@
+<li class="linkding-bookmark">
+  <% if bookmark.safe_url %>
+    <%= link_to bookmark.safe_url, class: 'linkding-title', target: '_blank', rel: 'noopener noreferrer' do %>
+      <% if bookmark.favicon_url %><img class="linkding-favicon" src="<%= bookmark.favicon_url %>" alt="" loading="lazy" width="16" height="16"><% end %>
+      <span><%= bookmark.title %></span>
+    <% end %>
+  <% else %>
+    <span class="linkding-title"><%= bookmark.title %></span>
+  <% end %>
+  <span class="linkding-domain"><%= bookmark.domain %></span>
+  <% if bookmark.description.present? %>
+    <div class="linkding-description"><%= bookmark.description.truncate(300) %></div>
+  <% end %>
+  <% if show_tags && bookmark.tag_names.any? %>
+    <div class="linkding-tags">
+      <% bookmark.tag_names.each do |tag| %>
+        <% picked = local_assigns[:picked] || [] %>
+        <%= link_to "##{tag}", linkding_bookmarks_path(q: local_assigns[:query].presence, tags: (picked + [tag]).uniq(&:downcase).join(' ')), class: 'linkding-tag' %>
+      <% end %>
+    </div>
+  <% end %>
+</li>

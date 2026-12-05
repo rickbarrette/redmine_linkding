@@ -1,0 +1,20 @@
+<div class="linkding-list">
+  <% if bookmarks.any? %>
+    <ul class="linkding-bookmarks">
+      <%= render partial: 'linkding_bookmarks/bookmark', collection: bookmarks, locals: { show_tags: show_tags } %>
+    </ul>
+  <% else %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% end %>
+  <p class="linkding-footer">
+    <% if total > bookmarks.size %>
+      <%= link_to l(:label_linkding_see_all, count: total), linkding_bookmarks_path(q: query.presence) %>
+    <% end %>
+    <% if show_add %>
+      <%= link_to sprite_icon('add', l(:label_linkding_add)),
+                  new_linkding_bookmark_path(tags: tags.join(' ').presence,
+                                             back_url: (request.original_url if defined?(request) && request&.get?)),
+                  class: 'icon icon-add' %>
+    <% end %>
+  </p>
+</div>

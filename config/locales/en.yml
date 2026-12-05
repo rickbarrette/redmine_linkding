@@ -1,0 +1,38 @@
+en:
+  permission_view_linkding_bookmarks: View bookmarks
+  permission_add_linkding_bookmarks: Add bookmarks
+  label_linkding_bookmark_plural: Bookmarks
+  label_linkding_add: Add bookmark
+  label_linkding_tags: Tags
+  label_linkding_tagged: "Tagged:"
+  label_linkding_picked_tags: Selected tags
+  label_linkding_add_tag_filter: Also needs this tag
+  label_linkding_remove_tag_filter: "Remove #%{tag}"
+  label_linkding_no_more_tags: No other tags on these bookmarks
+  label_linkding_see_all: "See all %{count}"
+  label_linkding_search_placeholder: "Words, or #tags"
+  label_linkding_unavailable: "Bookmarks aren't available right now: %{message}"
+  label_linkding_connection: Connection
+  setting_linkding_url: linkding address
+  setting_linkding_token: API token
+  setting_linkding_cache_minutes: Keep lists for (minutes)
+  setting_linkding_macro_limit: Bookmarks per wiki list
+  text_linkding_url: "The address you open linkding at, e.g. https://links.example.com"
+  text_linkding_token: "In linkding: Settings › Integrations › REST API. Bookmarks are read and added as that linkding user."
+  text_linkding_from_env: "Set by the %{name} environment variable"
+  text_linkding_cache_minutes: "Lists and search results are kept this long before linkding is asked again (0: ask every time). Adding a bookmark in Redmine refreshes them right away."
+  text_linkding_macro_limit: "Most bookmarks a {{linkding}} list shows unless it says limit=… (up to 100)"
+  text_linkding_connected: "Connected: %{count} bookmarks"
+  text_linkding_blank_from_page: Leave blank to use the web page's title
+  text_linkding_tags_info: "Separate tags with spaces, e.g. suppliers paint"
+  text_linkding_added_by: "Added in Redmine by %{name}"
+  text_linkding_already_saved_as: "This address is already a bookmark:"
+  text_linkding_checking: Checking…
+  notice_linkding_bookmark_added: "Bookmark added: %{title}"
+  error_linkding_not_configured: "linkding isn't set up yet (Administration › Plugins › Redmine Linkding plugin › Configure)"
+  error_linkding_bad_url: "The linkding address in the plugin settings isn't a web address"
+  error_linkding_unreachable: "linkding didn't answer"
+  error_linkding_unauthorized: "linkding refused the API token"
+  error_linkding_rejected: "linkding didn't accept it (%{details})"
+  error_linkding_url_invalid: "Enter a web address starting with http:// or https://"
+  error_linkding_already_saved: This address is already a bookmark
